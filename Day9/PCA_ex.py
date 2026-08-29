@@ -6,10 +6,11 @@ from sklearn.decomposition import PCA
 from sklearn.model_selection import train_test_split
 from sklearn.cluster import KMeans
 import matplotlib.pyplot as plt
+from mpl_toolkits.mplot3d import Axes3D
 import seaborn as sns
 #==============================================
 #Dataset with 3 features and 1 target variable
-#height(inch), weight(pound), age, gender
+#height(feet), weight(pound), age, gender 
 #==============================================
 data = {
     'Height': [5.5, 6.0, 5.8, 5.9, 6.1, 5.7, 5.6, 6.2, 5.4, 5.3],
@@ -27,6 +28,39 @@ y = df['Gender']
 
 scaler = StandardScaler()
 X_scaled = scaler.fit_transform(X)
+
+# Initialize the 3D plot
+fig = plt.figure(figsize=(10, 8))
+ax = fig.add_subplot(111, projection='3d')
+
+# Map colors manually based on Gender
+colors = df['Gender'].map({1: 'blue', 0: 'orange'})
+
+# Plot using native matplotlib 3D scatter
+scatter = ax.scatter(
+    df['Height'], 
+    df['Weight'], 
+    df['Age'], 
+    c=colors, 
+    s=40,          # Marker size
+    alpha=0.8      # Transparency
+)
+
+# Set labels and title
+ax.set_title('Original Dataset Scatter Plot')
+ax.set_xlabel('Height')
+ax.set_ylabel('Weight')
+ax.set_zlabel('Age')
+
+# Add a custom legend
+from matplotlib.lines import Line2D
+legend_elements = [
+    Line2D([0], [0], marker='o', color='w', label='Male (1)', markerfacecolor='blue', markersize=10),
+    Line2D([0], [0], marker='o', color='w', label='Female (0)', markerfacecolor='orange', markersize=10)
+]
+ax.legend(handles=legend_elements, title='Gender')
+
+plt.show()
 
 #Apply PCA algorithm
 pca = PCA()
@@ -54,6 +88,19 @@ importance_df = pd.DataFrame({
 
 print("Feature Importance based on PCA Loadings:")
 print(importance_df)
+
+#PC1 and PC2 importance based on Height, Weight, and Age
+pc1_importance = loadings[0]
+pc2_importance = loadings[1]
+
+
+print("Importance of Features for PC1:")
+for i, importance in enumerate(pc1_importance):
+    print(f"  {feature_names[i]}: {importance:.4f}")
+
+print("Importance of Features for PC2:")
+for i, importance in enumerate(pc2_importance):
+    print(f"  {feature_names[i]}: {importance:.4f}")
 
 # Apply final PCA with the chosen number of components
 pca_final = PCA(n_components=2)

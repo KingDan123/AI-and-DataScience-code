@@ -96,8 +96,7 @@ axes[1].legend()
 axes[1].grid(True, alpha=0.3)
 
 plt.tight_layout()
-plt.savefig('pca_scree_variance.png')
-plt.close()
+plt.show()
 
 # Biplot / Loading Matrix
 loadings = pd.DataFrame(
@@ -123,8 +122,7 @@ plt.ylabel(f'PC2 ({pca.explained_variance_ratio_[1]*100:.2f}% Variance)', fontsi
 plt.title('Full 2D PCA Biplot (Observations & Feature Loadings)', fontsize=13, fontweight='bold')
 plt.grid(True, alpha=0.3)
 plt.tight_layout()
-plt.savefig('full_pca_biplot.png')
-plt.close()
+plt.show()
 
 # Full PCA summary table
 pca_full_df = pd.DataFrame({
