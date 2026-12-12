@@ -1,0 +1,36 @@
+# Sensitive credentials and local environment
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+*.crt
+*.cer
+id_rsa*
+id_ed25519*
+secrets.*
+credentials.*
+
+# Local files and generated output
+.DS_Store
+Thumbs.db
+*.log
+*.tmp
+*.swp
+node_modules/
+dist/
+build/
+data/
+__pycache__/
+*.py[cod]
+#environment files
+.venv
+.vscode
+#saved state files/models/joblib/
+models/
+*.joblib
+*.h5
+*.pkl
+*.joblib

@@ -19,7 +19,7 @@ X_scaled = scaler.fit_transform(X)
 Z = linkage(X_scaled, method='ward', metric='euclidean')
 
 # Step 4: Extract k=4 clusters first to set an accurate horizontal cut line
-k = 4
+k = 5
 clusters = fcluster(Z, k, criterion='maxclust')
 df['cluster'] = clusters
 

@@ -74,3 +74,8 @@ ax2.grid(True, linestyle="--", alpha=0.5)
 
 plt.tight_layout()
 plt.show()
+
+#predict new data
+new_data = np.array([[150, 6]])  # Example: a fruit with weight 150g and sweetness 6
+predicted_cluster = kmeans.predict(new_data)
+print(f"The new fruit belongs to Cluster {predicted_cluster[0] + 1}.")

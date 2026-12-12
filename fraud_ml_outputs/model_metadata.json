@@ -1,0 +1,28 @@
+{
+    "model": "Tuned Random Forest",
+    "features": [
+        "amount",
+        "amount_log1p",
+        "transaction_hour",
+        "hour_sin",
+        "hour_cos",
+        "merchant_category",
+        "foreign_transaction",
+        "location_mismatch",
+        "risk_flags",
+        "device_trust_score",
+        "velocity_last_24h",
+        "amount_x_velocity",
+        "cardholder_age"
+    ],
+    "decision_threshold": 0.3,
+    "metrics": {
+        "Accuracy": 0.997,
+        "Balanced Accuracy": 0.9,
+        "Precision": 1.0,
+        "Recall": 0.8,
+        "F1": 0.8888888888888888,
+        "ROC-AUC": 0.9998984771573604,
+        "PR-AUC": 0.9939393939393939
+    }
+}

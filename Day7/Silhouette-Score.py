@@ -2,6 +2,7 @@ from sklearn.cluster import KMeans
 from sklearn.metrics import silhouette_score
 import numpy as np
 
+
 # Driver dataset
 X = np.array([10, 12, 50, 55, 120]).reshape(-1, 1)
 
