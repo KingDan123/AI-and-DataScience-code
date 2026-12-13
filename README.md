@@ -4,7 +4,7 @@ A collection of Python exercises and applied prototypes covering data analysis, 
 
 ## Selected projects
 
-- **Agricultural yield tools** (`AgriYield/`): Streamlit interface for model-based yield estimates and a separate clustering dashboard using scaling, K-Means, PCA, and Plotly.
+- **AgriYield** (`AgriYield/`): time-aware crop-yield regression workflow and Streamlit prediction/clustering apps. Requires the separately sourced dataset and local model training; see its README for provenance checks and reproducible setup.
 - **Movie recommender** (`Movie_Recomendation/`): exploratory movie analysis and a content/cluster-based recommendation demo using genre features, `StandardScaler`, and K-Means. The app loads saved artifacts from `models/`.
 - **Fraud classification** (`fraud_ml_outputs/`): model artifacts, plots, and `model_metadata.json`. The metadata records a tuned Random Forest with accuracy 0.997, balanced accuracy 0.900, precision 1.000, recall 0.800, F1 0.889, ROC-AUC 0.9999, and PR-AUC 0.9939. These are repository-reported results, not an independent reproduction; check the data split, class balance, leakage risk, and threshold before citing them as validated performance.
 - **Climate-health alert exploration** (`ClimateHealth_Alert_ML_Pipeline.ipynb`): notebook outlining a forecasting/classification workflow, candidate data sources, validation design, and a synthetic-data mode. Treat it as exploratory until evaluated on appropriate real-world data.

@@ -1,0 +1,28 @@
+name: AgriYield tests
+
+on:
+  pull_request:
+    paths:
+      - "AgriYield/**"
+      - ".github/workflows/agri-yield.yml"
+  push:
+    branches:
+      - main
+    paths:
+      - "AgriYield/**"
+      - ".github/workflows/agri-yield.yml"
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: AgriYield/requirements.txt
+      - name: Install dependencies
+        run: python -m pip install -r AgriYield/requirements.txt pytest
+      - name: Run unit tests
+        run: python -m pytest AgriYield/tests
