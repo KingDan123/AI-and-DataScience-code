@@ -21,9 +21,9 @@ def sample_frame(years=range(2000, 2008), rows_per_year=8):
         for index in range(rows_per_year):
             rows.append(
                 {
-                    "Area": "Country A" if index % 2 == 0 else "Country B",
-                    "Item": "Wheat" if index % 3 == 0 else "Maize",
-                    "Year": year,
+                    "area": "Country A" if index % 2 == 0 else "Country B",
+                    "item": "Wheat" if index % 3 == 0 else "Maize",
+                    "year": year,
                     "average_rain_fall_mm_per_year": 400 + year % 5 * 10 + index,
                     "pesticides_tonnes": 10 + index * 2,
                     "avg_temp": 18 + index * 0.3,
@@ -41,13 +41,25 @@ def test_load_dataset_rejects_missing_required_columns(tmp_path):
         load_dataset(path)
 
 
+def test_load_dataset_normalizes_header_case(tmp_path):
+    path = tmp_path / "uppercase.csv"
+    sample_frame().rename(
+        columns={"area": "Area", "item": "Item", "year": "Year"}
+    ).to_csv(path, index=False)
+
+    frame = load_dataset(path)
+
+    assert set(FEATURES + [TARGET]).issubset(frame.columns)
+    assert {"Area", "Item", "Year"}.isdisjoint(frame.columns)
+
+
 def test_time_split_holds_out_latest_years():
     frame = sample_frame()
 
     training, testing = split_by_year(frame, holdout_years=3)
 
-    assert set(testing["Year"].unique()) == {2005, 2006, 2007}
-    assert max(training["Year"]) < min(testing["Year"])
+    assert set(testing["year"].unique()) == {2005, 2006, 2007}
+    assert max(training["year"]) < min(testing["year"])
 
 
 def test_time_split_requires_training_years():
@@ -55,7 +67,9 @@ def test_time_split_requires_training_years():
         split_by_year(sample_frame(years=range(2000, 2003)), holdout_years=3)
 
 
-def test_find_dataset_reports_clear_setup_guidance(tmp_path):
+def test_find_dataset_reports_clear_setup_guidance(tmp_path, monkeypatch):
+    monkeypatch.setattr("AgriYield.train_model.ROOT", tmp_path)
+
     with pytest.raises(FileNotFoundError, match="10.5281/zenodo.18761663"):
         find_dataset()
 

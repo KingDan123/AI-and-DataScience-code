@@ -14,7 +14,7 @@ Download the documented merged CSV only if its terms allow your use, and place i
 data/df_yield_merged.csv
 ```
 
-The training script also accepts `data/yield_df.csv` or a path supplied with `--data`. The CSV must include `Area`, `Item`, `Year`, `average_rain_fall_mm_per_year`, `pesticides_tonnes`, `avg_temp`, and `hg/ha_yield`.
+The training script also accepts `data/yield_df.csv` or a path supplied with `--data`. Column names are case-insensitive. The CSV must include `Area`, `Item`, `Year`, `average_rain_fall_mm_per_year`, `pesticides_tonnes`, `avg_temp`, and `hg/ha_yield`.
 
 ## Train the model
 

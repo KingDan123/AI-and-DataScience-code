@@ -23,9 +23,9 @@ from sklearn.preprocessing import OneHotEncoder, StandardScaler
 ROOT = Path(__file__).resolve().parents[1]
 DEFAULT_OUTPUT_DIR = Path(__file__).resolve().parent / "models"
 TARGET = "hg/ha_yield"
-CATEGORICAL_FEATURES = ["Area", "Item"]
+CATEGORICAL_FEATURES = ["area", "item"]
 NUMERIC_FEATURES = [
-    "Year",
+    "year",
     "average_rain_fall_mm_per_year",
     "pesticides_tonnes",
     "avg_temp",
@@ -42,9 +42,9 @@ def find_dataset(data_path: Path | None = None) -> Path:
         return data_path
 
     candidates = [
-        ROOT / "data" / "df_yield_merged.csv",
+        #ROOT / "data" / "df_yield_merged.csv",
         ROOT / "data" / "yield_df.csv",
-        ROOT / "df_yield_merged.csv",
+        #ROOT / "df_yield_merged.csv",
         ROOT / "yield_df.csv",
     ]
     for candidate in candidates:
@@ -60,6 +60,7 @@ def find_dataset(data_path: Path | None = None) -> Path:
 
 def load_dataset(path: Path) -> pd.DataFrame:
     frame = pd.read_csv(path)
+    frame.columns = frame.columns.str.lower()
     missing_columns = sorted(set(REQUIRED_COLUMNS).difference(frame.columns))
     if missing_columns:
         raise ValueError(
@@ -69,10 +70,10 @@ def load_dataset(path: Path) -> pd.DataFrame:
     cleaned = frame[REQUIRED_COLUMNS].copy()
     for column in NUMERIC_FEATURES + [TARGET]:
         cleaned[column] = pd.to_numeric(cleaned[column], errors="coerce")
-    cleaned = cleaned.dropna(subset=[TARGET, "Year"])
+    cleaned = cleaned.dropna(subset=[TARGET, "year"])
     cleaned = cleaned.replace([np.inf, -np.inf], np.nan)
-    cleaned = cleaned.dropna(subset=[TARGET, "Year"])
-    cleaned["Year"] = cleaned["Year"].astype(int)
+    cleaned = cleaned.dropna(subset=[TARGET, "year"])
+    cleaned["year"] = cleaned["year"].astype(int)
     cleaned = cleaned.drop_duplicates(subset=REQUIRED_COLUMNS).reset_index(drop=True)
 
     if cleaned.empty:
@@ -99,7 +100,7 @@ def load_dataset(path: Path) -> pd.DataFrame:
 def split_by_year(
     frame: pd.DataFrame, holdout_years: int = 3
 ) -> tuple[pd.DataFrame, pd.DataFrame]:
-    years = sorted(frame["Year"].unique())
+    years = sorted(frame["year"].unique())
     if holdout_years < 1:
         raise ValueError("holdout_years must be at least 1.")
     if len(years) <= holdout_years:
@@ -108,8 +109,8 @@ def split_by_year(
         )
 
     test_years = years[-holdout_years:]
-    training = frame[~frame["Year"].isin(test_years)].copy()
-    testing = frame[frame["Year"].isin(test_years)].copy()
+    training = frame[~frame["year"].isin(test_years)].copy()
+    testing = frame[frame["year"].isin(test_years)].copy()
     if training.empty or testing.empty:
         raise ValueError("Temporal split produced an empty training or test set.")
     return training, testing
@@ -172,7 +173,7 @@ def train_model(
     frame = load_dataset(data_path)
     train_frame, test_frame = split_by_year(frame, holdout_years)
 
-    years = sorted(train_frame["Year"].unique())
+    years = sorted(train_frame["year"].unique())
     folds = min(5, len(years))
     if folds < 2:
         raise ValueError("Need at least two training years for GroupKFold.")
@@ -181,7 +182,7 @@ def train_model(
     y_train = train_frame[TARGET]
     x_test = test_frame[FEATURES]
     y_test = test_frame[TARGET]
-    groups = train_frame["Year"]
+    groups = train_frame["year"]
 
     search = GridSearchCV(
         estimator=build_pipeline(),
@@ -227,7 +228,7 @@ def train_model(
             "model": "RandomForestRegressor",
             "random_state": RANDOM_STATE,
             "holdout_strategy": "latest distinct years held out from training",
-            "holdout_years": [int(year) for year in sorted(test_frame["Year"].unique())],
+            "holdout_years": [int(year) for year in sorted(test_frame["year"].unique())],
             "training_years": [int(year) for year in years],
             "group_kfold_splits": folds,
             "selection_metric": "grouped cross-validation RMSE",
@@ -244,10 +245,10 @@ def train_model(
         },
         "input_options": {
             "areas": sorted(
-                str(value) for value in train_frame["Area"].dropna().unique()
+                str(value) for value in train_frame["area"].dropna().unique()
             ),
             "crops": sorted(
-                str(value) for value in train_frame["Item"].dropna().unique()
+                str(value) for value in train_frame["item"].dropna().unique()
             ),
             "numeric_ranges": numeric_ranges,
         },

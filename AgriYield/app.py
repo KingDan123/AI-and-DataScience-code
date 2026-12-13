@@ -9,9 +9,9 @@ MODEL_DIR = Path(__file__).resolve().parent / "models"
 MODEL_PATH = MODEL_DIR / "agriyield_final_model.joblib"
 METADATA_PATH = MODEL_DIR / "agriyield_metadata.json"
 FEATURE_COLUMNS = [
-    "Area",
-    "Item",
-    "Year",
+    "area",
+    "item",
+    "year",
     "average_rain_fall_mm_per_year",
     "pesticides_tonnes",
     "avg_temp",
@@ -59,7 +59,7 @@ if not areas or not crops:
     st.error("The model metadata has no trained areas or crops. Retrain the model.")
     st.stop()
 
-year_range = ranges["Year"]
+year_range = ranges["year"]
 train_years = metadata["experiment"]["training_years"]
 year_min = int(year_range["minimum"])
 year_max = int(year_range["maximum"])
@@ -108,9 +108,9 @@ if submitted:
     input_data = pd.DataFrame(
         [
             {
-                "Area": area,
-                "Item": crop,
-                "Year": int(year),
+                "area": area,
+                "item": crop,
+                "year": int(year),
                 "average_rain_fall_mm_per_year": rainfall,
                 "pesticides_tonnes": pesticides,
                 "avg_temp": temperature,
