@@ -162,7 +162,7 @@ def run_experiment(data_path: Path, output_dir: Path) -> dict:
             LogisticRegression(
                 max_iter=2000, class_weight="balanced", random_state=RANDOM_STATE
             ),
-            {"classifier__alpha": [0.1, 1.0, 10.0]},
+            {"classifier__C": [0.1, 1.0, 10.0]},
         ),
         (
             "random_forest",
