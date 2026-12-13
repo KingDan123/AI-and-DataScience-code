@@ -1,102 +1,137 @@
-import streamlit as st
-import joblib
-import pandas as pd
+import json
 from pathlib import Path
 
-# --- PAGE CONFIGURATION ---
+import joblib
+import pandas as pd
+import streamlit as st
+
+MODEL_DIR = Path(__file__).resolve().parent / "models"
+MODEL_PATH = MODEL_DIR / "agriyield_final_model.joblib"
+METADATA_PATH = MODEL_DIR / "agriyield_metadata.json"
+FEATURE_COLUMNS = [
+    "Area",
+    "Item",
+    "Year",
+    "average_rain_fall_mm_per_year",
+    "pesticides_tonnes",
+    "avg_temp",
+]
+
+
+@st.cache_resource
+def load_artifacts():
+    if not MODEL_PATH.is_file() or not METADATA_PATH.is_file():
+        raise FileNotFoundError(
+            "Trained model files are missing. From the repository root, first "
+            "run `python AgriYield/train_model.py --data data/df_yield_merged.csv`."
+        )
+    model = joblib.load(MODEL_PATH)
+    with METADATA_PATH.open(encoding="utf-8") as source:
+        metadata = json.load(source)
+    return model, metadata
+
+
 st.set_page_config(
     page_title="AgriYield Intelligence",
     page_icon="🌾",
-    layout="centered"
+    layout="centered",
 )
 
-# --- LOAD MODEL & DATA OPTIONS ---
-@st.cache_resource
-def load_model():
-    model_path = Path("models/agriyield_final_model.joblib")
-    if not model_path.exists():
-        return None
-    return joblib.load(model_path)
+st.title("AgriYield Intelligence")
+st.subheader("Historical crop-yield estimation")
+st.write(
+    "Estimate yield for crop and weather combinations represented in the "
+    "training data. The model learns historical associations; it does not "
+    "establish cause and effect or guarantee farm-level results."
+)
 
-@st.cache_data
-def load_options():
-    data_candidates = [
-        Path("data/yield_df.csv"),
-        Path("data/df_yield_merged.csv"),
-        Path("yield_df.csv"),
-        Path("df_yield_merged.csv"),
-    ]
-    data_path = next((p for p in data_candidates if p.exists()), None)
-    
-    if data_path:
-        df = pd.read_csv(data_path)
-        areas = sorted(df["Area"].dropna().unique().tolist())
-        items = sorted(df["Item"].dropna().unique().tolist())
-        return areas, items
-    
-    # Fallback lists if dataset isn't immediately found in app directory
-    return ["Albania", "Australia", "Brazil", "India", "Kenya", "USA"], ["Maize", "Potatoes", "Rice, paddy", "Soybeans", "Wheat"]
+try:
+    model, metadata = load_artifacts()
+except FileNotFoundError as error:
+    st.error(str(error))
+    st.stop()
 
-model = load_model()
-area_options, crop_options = load_options()
+options = metadata["input_options"]
+areas = options["areas"]
+crops = options["crops"]
+ranges = options["numeric_ranges"]
+if not areas or not crops:
+    st.error("The model metadata has no trained areas or crops. Retrain the model.")
+    st.stop()
 
-# --- UI HEADER ---
-st.title("🌾 AgriYield Intelligence")
-st.subheader("Global Crop Yield Prediction System")
-st.markdown("Enter the agricultural and environmental parameters below to estimate expected crop yield (`hg/ha`).")
+year_range = ranges["Year"]
+train_years = metadata["experiment"]["training_years"]
+year_min = int(year_range["minimum"])
+year_max = int(year_range["maximum"])
+prediction_year_max = max(year_max, int(max(train_years))) + 10
 
-if model is None:
-    st.error("⚠️ Trained model not found at `models/agriyield_final_model.joblib`. Please run your training notebook first to generate and save the model.")
-else:
-    # --- INPUT FORM ---
-    with st.form("prediction_form"):
-        col1, col2 = st.columns(2)
-        
-        with col1:
-            area = st.selectbox("Country / Area", options=area_options)
-            item = st.selectbox("Crop Type", options=crop_options)
-            year = st.number_input("Year", min_value=1950, max_value=2100, value=2026, step=1)
-            
-        with col2:
-            rainfall = st.number_input("Average Annual Rainfall (mm)", min_value=0.0, value=1200.0, step=50.0)
-            pesticides = st.number_input("Pesticide Usage (tonnes)", min_value=0.0, value=150.0, step=10.0)
-            temperature = st.number_input("Average Temperature (°C)", value=25.0, step=0.5)
-            
-        submit_button = st.form_submit_button(label="Predict Yield")
-
-    # --- PREDICTION LOGIC ---
-    if submit_button:
-        input_data = pd.DataFrame([{
-            "Area": area,
-            "Item": item,
-            "Year": year,
-            "average_rain_fall_mm_per_year": rainfall,
-            "pesticides_tonnes": pesticides,
-            "avg_temp": temperature
-        }])
-        
-        try:
-            prediction = model.predict(input_data)[0]
-            
-            st.divider()
-            st.metric(
-                label="Estimated Crop Yield",
-                value=f"{prediction:,.2f} hg/ha"
-            )
-            
-            st.caption(
-                "💡 **Note:** This estimate is derived from historical patterns learned by the model "
-                "and serves as a decision-support tool rather than a performance guarantee."
-            )
-        except Exception as e:
-            st.error(f"An error occurred during prediction: {e}")
-
-# --- SIDEBAR INFO ---
-with st.sidebar:
-    st.header("About")
-    st.markdown(
-        "This application uses a production-ready machine learning pipeline "
-        "trained on global agricultural statistics to estimate crop yield based on "
-        "environmental factors."
+with st.form("yield_prediction"):
+    area = st.selectbox("Country / area", areas)
+    crop = st.selectbox("Crop", crops)
+    year = st.number_input(
+        "Year",
+        min_value=year_min,
+        max_value=prediction_year_max,
+        value=year_max,
+        step=1,
     )
-    st.info("Ensure `models/agriyield_final_model.joblib` is placed in your project directory before launching.")
+    rainfall = st.number_input(
+        "Average annual rainfall (mm)",
+        min_value=float(ranges["average_rain_fall_mm_per_year"]["minimum"]),
+        max_value=float(ranges["average_rain_fall_mm_per_year"]["maximum"]),
+        value=float(
+            (
+                ranges["average_rain_fall_mm_per_year"]["minimum"]
+                + ranges["average_rain_fall_mm_per_year"]["maximum"]
+            )
+            / 2
+        ),
+    )
+    pesticides = st.number_input(
+        "Pesticide usage (tonnes)",
+        min_value=float(ranges["pesticides_tonnes"]["minimum"]),
+        max_value=float(ranges["pesticides_tonnes"]["maximum"]),
+        value=float(
+            (ranges["pesticides_tonnes"]["minimum"] + ranges["pesticides_tonnes"]["maximum"])
+            / 2
+        ),
+    )
+    temperature = st.number_input(
+        "Average temperature (°C)",
+        min_value=float(ranges["avg_temp"]["minimum"]),
+        max_value=float(ranges["avg_temp"]["maximum"]),
+        value=float((ranges["avg_temp"]["minimum"] + ranges["avg_temp"]["maximum"]) / 2),
+    )
+    submitted = st.form_submit_button("Estimate yield")
+
+if submitted:
+    input_data = pd.DataFrame(
+        [
+            {
+                "Area": area,
+                "Item": crop,
+                "Year": int(year),
+                "average_rain_fall_mm_per_year": rainfall,
+                "pesticides_tonnes": pesticides,
+                "avg_temp": temperature,
+            }
+        ],
+        columns=FEATURE_COLUMNS,
+    )
+    prediction = float(model.predict(input_data)[0])
+    st.metric("Estimated crop yield", f"{prediction:,.2f} hg/ha")
+    if year > year_max:
+        st.warning(
+            "This year is later than the training period. This is an "
+            "extrapolation and may be unreliable."
+        )
+    st.caption(
+        "Historical-data estimate only. It is not a forecast guarantee, "
+        "agronomic recommendation, or evidence that an input causes a yield change."
+    )
+
+with st.sidebar:
+    st.header("Model information")
+    st.write(f"Training years: {min(train_years)}–{max(train_years)}")
+    st.write(f"Future holdout years: {metadata['experiment']['holdout_years']}")
+    st.write(f"Test metrics: {metadata['experiment']['test_metrics']}")

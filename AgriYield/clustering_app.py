@@ -6,6 +6,8 @@ from sklearn.decomposition import PCA
 import plotly.express as px
 from pathlib import Path
 
+ROOT = Path(__file__).resolve().parents[1]
+
 # --- PAGE CONFIGURATION ---
 st.set_page_config(
     page_title="AgriYield Clustering Analysis",
@@ -17,10 +19,10 @@ st.set_page_config(
 @st.cache_data
 def load_data():
     data_candidates = [
-        Path("data/yield_df.csv"),
-        Path("data/df_yield_merged.csv"),
-        Path("yield_df.csv"),
-        Path("df_yield_merged.csv"),
+        ROOT / "data" / "yield_df.csv",
+        ROOT / "data" / "df_yield_merged.csv",
+        ROOT / "yield_df.csv",
+        ROOT / "df_yield_merged.csv",
     ]
     data_path = next((p for p in data_candidates if p.exists()), None)
     if data_path:
@@ -39,7 +41,7 @@ else:
     # --- SIDEBAR CONFIGURATION ---
     st.sidebar.header("Clustering Configuration")
     
-    numeric_cols = df.select_dtypes(include=['float64', 'int64']).columns.tolist()
+    numeric_cols = df.select_dtypes(include=["number"]).columns.tolist()
     
     default_features = [c for c in ["average_rain_fall_mm_per_year", "pesticides_tonnes", "avg_temp", "hg/ha_yield"] if c in numeric_cols]
     if not default_features:
@@ -58,7 +60,13 @@ else:
     else:
         # --- MODEL PIPELINE & COMPUTATION ---
         clean_df = df.dropna(subset=selected_features).copy()
-        
+        if len(clean_df) < n_clusters:
+            st.error(
+                f"At least {n_clusters} complete rows are required for "
+                "the selected number of clusters."
+            )
+            st.stop()
+
         scaler = StandardScaler()
         scaled_data = scaler.fit_transform(clean_df[selected_features])
         
