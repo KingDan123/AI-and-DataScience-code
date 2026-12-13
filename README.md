@@ -5,8 +5,8 @@ A collection of Python exercises and applied prototypes covering data analysis, 
 ## Selected projects
 
 - **Agricultural yield tools** (`AgriYield/`): Streamlit interface for model-based yield estimates and a separate clustering dashboard using scaling, K-Means, PCA, and Plotly.
-- **Movie recommender** (`Movie_Recomendation/`): exploratory movie analysis and a content/cluster-based recommendation demo using genre features, `StandardScaler`, and K-Means. The app loads saved artifacts from `models/`.
-- **Fraud classification** (`Fraud_Detection/`): reproducible training/evaluation workflow comparing logistic regression and Random Forest, with cross-validation model selection, validation-only threshold selection, a held-out test set, baseline comparison, and focused tests. The older `fraud_ml_outputs/` results are not treated as verified until reproduced by the new workflow. Dataset provenance and license still need confirmation.
+- **Movie recommender** (`Movie_Recomendation/`): Streamlit content-based demo that ranks movies by genre overlap, with tests and a locally runnable setup. An earlier K-Means exploration and its artifacts remain in the project but are not used by the app.
+- **Fraud classification** (`fraud_ml_outputs/`): model artifacts, plots, and `model_metadata.json`. The metadata records a tuned Random Forest with accuracy 0.997, balanced accuracy 0.900, precision 1.000, recall 0.800, F1 0.889, ROC-AUC 0.9999, and PR-AUC 0.9939. These are repository-reported results, not an independent reproduction; check the data split, class balance, leakage risk, and threshold before citing them as validated performance.
 - **Climate-health alert exploration** (`ClimateHealth_Alert_ML_Pipeline.ipynb`): notebook outlining a forecasting/classification workflow, candidate data sources, validation design, and a synthetic-data mode. Treat it as exploratory until evaluated on appropriate real-world data.
 - **Learning exercises** (`Day1/`–`Day10/`, `SQL_pra/`, `data_handling/`): statistics, probability, regression, classification, clustering, dimensionality reduction, data cleaning, SQL, and NLP exercises.
 
