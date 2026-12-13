@@ -31,6 +31,7 @@ __pycache__/
 #saved state files/models/joblib/
 models/
 *.joblib
+Fraud_Detection/artifacts/
 *.h5
 *.pkl
 *.joblib
