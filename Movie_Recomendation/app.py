@@ -1,69 +1,97 @@
-import streamlit as st
-import pandas as pd
-import joblib
+from pathlib import Path
 
-# Page configuration
+import kagglehub
+import pandas as pd
+import streamlit as st
+
+from recommender import recommend_movies
+
+DATASET_ID = "parasharmanas/movie-recommendation-system"
+
+
+@st.cache_data(show_spinner="Loading the movie catalogue...")
+def load_movies() -> pd.DataFrame:
+    dataset_dir = Path(kagglehub.dataset_download(DATASET_ID))
+    movies_path = dataset_dir / "movies.csv"
+    if not movies_path.is_file():
+        raise FileNotFoundError(
+            f"Kaggle dataset {DATASET_ID!r} did not contain movies.csv."
+        )
+
+    movies = pd.read_csv(movies_path)
+    required_columns = {"title", "genres"}
+    missing_columns = required_columns.difference(movies.columns)
+    if missing_columns:
+        raise ValueError(
+            "Movie catalogue is missing required columns: "
+            + ", ".join(sorted(missing_columns))
+        )
+
+    return movies.dropna(subset=["title", "genres"]).reset_index(drop=True)
+
+
 st.set_page_config(
-    page_title="Smart Movie Recommender System",
+    page_title="Movie Match",
     page_icon="🎬",
-    layout="centered"
+    layout="centered",
 )
 
-# Load saved artifacts securely
-@st.cache_resource
-def load_artifacts():
-    try:
-        model = joblib.load('models/kmeans_model.pkl')
-        scaler = joblib.load('models/scaler.pkl')
-        movies_df = pd.read_pickle('models/movies_processed.pkl')
-        return model, scaler, movies_df
-    except FileNotFoundError:
-        return None, None, None
+st.title("Movie Match")
+st.write(
+    "Find movies with similar genres. Recommendations use genre overlap, "
+    "not viewing history, ratings, or personalized user profiles."
+)
+st.caption(
+    "Catalogue source: Kaggle dataset "
+    f"[{DATASET_ID}](https://www.kaggle.com/datasets/{DATASET_ID})."
+)
 
-model, scaler, movies_processed = load_artifacts()
+try:
+    movies = load_movies()
+except Exception as error:
+    st.error(f"Could not load the movie catalogue: {error}")
+    st.stop()
 
-# App Header
-st.title("🎬 Smart Movie Recommendation System")
-st.markdown("Capstone Project GUI | Powered by K-Means Clustering & Streamlit")
+if movies.empty:
+    st.error("The movie catalogue contains no usable title/genre rows.")
+    st.stop()
 
-if model is None or movies_processed is None:
-    st.error("⚠️️ Saved model artifacts (`kmeans_model.pkl`, `scaler.pkl`, `movies_processed.pkl`) not found! Please run `train_and_save.py` first.")
-else:
-    st.success("Model and Data loaded successfully!")
-    
-    # Sidebar User Selection
-    st.sidebar.header("Recommendation Controls")
-    movie_list = movies_processed['title'].values
-    selected_movie = st.sidebar.selectbox("Select a movie you like:", movie_list)
-    
-    n_recs = st.sidebar.slider("Number of recommendations:", min_value=1, max_value=10, value=5)
-    
-    if st.sidebar.button("Get Recommendations"):
-        # Find movie details
-        movie_row = movies_processed[movies_processed['title'] == selected_movie]
-        
-        if not movie_row.empty:
-            cluster_id = movie_row['Cluster'].values[0]
-            genres = movie_row['genres'].values[0]
-            
-            st.markdown(f"### Results for: **{selected_movie}**")
-            st.info(f"**Genres:** {genres} | **Assigned Cluster ID:** {cluster_id}")
-            
-            # Filter recommendations from the same cluster
-            cluster_movies = movies_processed[movies_processed['Cluster'] == cluster_id]
-            recommendations = cluster_movies[cluster_movies['title'] != selected_movie]
-            
-            if len(recommendations) >= n_recs:
-                rec_sample = recommendations.sample(n=n_recs)
-            else:
-                rec_sample = recommendations
-                
-            st.markdown("#### Recommended Movies from the Same Behavioral Cluster:")
-            for idx, row in enumerate(rec_sample.iterrows(), 1):
-                st.write(f"**{idx}. {row[1]['title']}** *(Genres: {row[1]['genres']})*")
-        else:
-            st.warning("Selected movie could not be found.")
+selected_index = st.selectbox(
+    "Choose a movie",
+    options=range(len(movies)),
+    format_func=lambda index: str(movies.iloc[index]["title"]),
+)
+recommendation_count = st.slider(
+    "Number of recommendations",
+    min_value=1,
+    max_value=10,
+    value=5,
+)
 
-    # Footer section showing dataset stats
-    st.markdown("---")
-    st.text(f"Total Movies in Database: {len(movies_processed)}")
+if st.button("Find similar movies", type="primary"):
+    selected_movie = movies.iloc[selected_index]
+    st.subheader(f"Because you chose {selected_movie['title']}")
+    st.caption(f"Genres: {selected_movie['genres']}")
+
+    recommendations = recommend_movies(
+        movies,
+        selected_index,
+        limit=recommendation_count,
+    )
+    if recommendations.empty:
+        st.info("No other movies with overlapping genres were found.")
+    else:
+        st.dataframe(
+            recommendations.rename(
+                columns={
+                    "title": "Movie",
+                    "genres": "Genres",
+                    "similarity": "Genre similarity",
+                }
+            ),
+            hide_index=True,
+            width="stretch",
+        )
+
+st.divider()
+st.caption(f"Catalogue size: {len(movies):,} movies")
